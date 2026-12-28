@@ -1,12 +1,11 @@
 'use strict'
 // 막차 00:44 — 무엇을 누르느냐로 살아남는 10칸. 확률은 화면에 보이는 그대로 계산한다
 const $=q=>document.querySelector(q),cv=$('canvas'),W=640,H=360,A={}
-const PLATES='aisle seats0 door0 glass0 gap0 eyecut p_g_h1 p_g_f1 p_g_f2 p_g_h2 p_g_h3 sit_body head_look head_shut smile_sit face_smile face_near face_twina face_twinb face_man face_ceil face_floor face_guard'.split(' ')
+const PLATES='aisle seats0 door0 glass0 gap0 eyecut p_g_h1 p_g_f1 p_g_f2 p_g_h2 p_g_h3 sit_body head_look head_shut smile_sit face_smile face_near face_twina face_twinb face_man face_ceil face_under face_guard under0 under1 under2 under3 under4'.split(' ')
 // 동작: 원본 프레임 사이를 채운 연속 프레임. [장수, 반복 여부]
-const MV={smile:[32,1],guard:[32,1],ceil:[36,0],floor:[36,0],rush:[28,0],turn:[25,0],atk:[22,0]}
+const MV={smile:[32,1],guard:[32,1],ceil:[36,0],floor:[17,0],rush:[28,0],turn:[25,0],atk:[22,0]}
 const fr=(m,i)=>m+'_'+String(i).padStart(2,'0')
 const SPR=Object.entries(MV).flatMap(([m,[n]])=>Array.from({length:n},(_,i)=>fr(m,i)))
-// 그림 묶음(real.js)이 있으면 거기서, 없으면 real 폴더에서 읽는다
 const embed={};if(typeof PACK!=='undefined')for(const n in PACK){const q=atob(PACK[n]),u=new Uint8Array(q.length);for(let i=0;i<q.length;i++)u[i]=q.charCodeAt(i);embed['real/'+n+'.webp']=URL.createObjectURL(new Blob([u],{type:'image/webp'}))}
 const store={get(k){try{return localStorage.getItem('ltp_'+k)}catch{return null}},set(k,v){try{localStorage.setItem('ltp_'+k,v)}catch{}}}
 let c=cv.getContext('2d')
@@ -29,7 +28,7 @@ function resize(){P=innerHeight>innerWidth*1.05;document.documentElement.classLi
 function placeSpots(){const k=$('#frame').clientHeight/720;spotBox.style.width=1280*k+'px';spotBox.style.transform=`translateX(${-(cam.x-half())*k}px)`}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250))
 function camera(){if(!P){cam.x=640;return}
- let t=640;if(S.face)t=640;else if(cam.t!==null&&now<cam.until)t=cam.t;else{cam.t=null;if(S.act){const q=actPos(S.act);t=S.act.clip?860:q.x}else if(S.bg==='door0')t=S.peek?950:880;else if(S.dark)t=lamp.x;else if(S.bg==='glass0')t=S.parts.g_f2?620:S.parts.g_h1?380:640;t+=Math.sin(now*.00035)*34}
+ let t=640;if(S.face)t=640;else if(cam.t!==null&&now<cam.until)t=cam.t;else{cam.t=null;if(S.act){const q=actPos(S.act);t=S.act.clip?860:q.x}else if(S.bg==='door0')t=S.peek?950:880;else if(S.dark)t=lamp.x;else if(S.bg&&S.bg.startsWith('under'))t=[720,930,400,520,560][+S.bg[5]];else if(S.bg==='glass0')t=S.parts.g_f2?620:S.parts.g_h1?380:640;t+=Math.sin(now*.00035)*34}
  const n=clampCam(t),o=cam.x;cam.x+=(n-cam.x)*(S.face?.5:.07);if(Math.abs(cam.x-o)>.05)placeSpots()}
 const world=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width*CW/SC+(cam.x-half()),(e.clientY-b.top)/b.height*720]}
 let drag=null
@@ -113,31 +112,26 @@ async function creep(fn,ms=2600){const m=c;c=snap.getContext('2d');c.setTransfor
 let FE=null
 function feather(){const v=document.createElement('canvas'),x=v.getContext('2d');v.width=W;v.height=H;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalCompositeOperation='destination-out'
  for(const[x0,y0,x1,y1]of[[0,0,153,0],[W,0,W-153,0],[0,0,0,87],[0,H,0,H-87]]){const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.12,'rgba(0,0,0,.93)');g.addColorStop(.5,'rgba(0,0,0,.42)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}return FE=v}
-const wv=document.createElement('canvas');wv.width=W;wv.height=H
-// jaw=[시작,끝,세기,빠르기]: 그 띠만 늘었다 줄어 입이 벌어진다. side면 가로로
-function warp(img,F,T){const x=wv.getContext('2d'),[m0,m1,amp,sp]=F.jaw||[1,1,0,1],N=F.side?64:54,q=F.move==='scream'?.45+.35*Math.sin(now*.031)+.2*Math.sin(now*.053):F.move==='teeth'?Math.max(0,Math.sin(now*sp))*(Math.sin(now*.004)>-.35):.5+.5*Math.sin(now*sp)
- const J=amp*q,g=v=>v<m0?v:v<m1?m0+(v-m0)*(1+J):v+(m1-m0)*J,off=F.side?(m1-m0)*J/2:0;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H)
- for(let i=0;i<N;i++){const v=i/N,v2=(i+1)/N,a=g(v)-off,b=g(v2)-off
-  if(F.side)x.drawImage(img,v*960,0,960/N+.6,540,a*W,0,(b-a)*W+.7,H)
-  else{const dx=(3.2*Math.sin(now*.0017+v*3.2)+1.6*Math.sin(now*.0031+v*7))*(F.move==='giggle'?1.7:1);x.drawImage(img,0,v*540,960,540/N+.6,dx,a*H,W,(b-a)*H+.7)}}
- x.globalCompositeOperation='destination-in';x.drawImage(FE||feather(),0,0);x.globalCompositeOperation='source-over';return wv}
+const FC={}
+function soft(n){if(FC[n])return FC[n];const v=document.createElement('canvas'),x=v.getContext('2d');v.width=960;v.height=540;x.drawImage(A[n],0,0,960,540);x.globalCompositeOperation='destination-in';x.drawImage(FE||feather(),0,0,960,540);return FC[n]=v}
 // 코앞의 얼굴. from: 나타나는 방향 · move: 나타난 뒤의 버릇 — 귀신마다 다르다
 function drawFace(F){const T=now-F.at,t=Math.min(1,T/F.ms),ease=x=>x*x*(3-2*x),cl=x=>Math.max(0,Math.min(1,x)),on=ease(cl(T/F.rise)),L=T-F.rise
  const vis=(F.org?Math.min(1,T/70):F.from==='dark'?on:ease(cl(T/Math.min(300,F.rise))))*(1-ease(cl((T-F.ms+F.out)/F.out)))
- let k=1.12+t*F.zoom,x=640+Math.sin(now*.0011)*9,y=360+Math.cos(now*.0009)*7,a=Math.sin(now*.0007)*.022,sx=1
+ let k=1.12+t*F.zoom,x=640,y=360,a=0,sx=1
  if(F.org){const e=cl(T/F.rise)**2.2,s=F.org.w/F.fw;k=s*((1.12+t*F.zoom)/s)**e;x=F.org.x+(x-F.org.x)*e;y=F.org.y+(y-F.org.y)*e;a*=e}
+ if(F.cuts){let m=1;for(const[at,v]of F.cuts)if(T>at)m=v;k*=m;const q=1.12*(m-1)*(P?F.fit||.74:1);x+=F.eye[0]*q;y+=F.eye[1]*q} // 눈을 중심으로 툭, 툭 더 가까이
  const o=1-(1-Math.pow(1-cl(T/F.rise),3));if(F.from==='top')y-=o*760;if(F.from==='bottom')y+=o*620;if(F.from==='left')x-=o*1300;if(F.from==='right')x+=o*1300
- if(L>-200){if(F.move==='scream'){const q=9*Math.max(0,1-T/F.ms*.7);x+=R(-q,q);y+=R(-q,q);k+=.05*Math.random()*.5}      // 온몸을 떨며
-  if(F.move==='giggle'){y+=-Math.abs(Math.sin(now*.02))*11;a+=Math.sin(now*.0033)*.09}                            // 어깨를 들썩이며
-  if(F.move==='tilt')a+=Math.min(6,Math.floor(cl(L/(F.ms-F.rise))*7))*.085                                         // 고개가 뚝뚝 꺾인다
-  if(F.move==='teeth')sx=1+.035*Math.abs(Math.sin(now*.045))*(Math.sin(now*.004)>-.3)                              // 입이 벌어졌다 닫힌다
-  if(F.move==='sob'){y+=Math.sin(now*.011)*7;if(F.burst&&T>F.burst){x+=R(-10,10);y+=R(-10,10);k+=.16*ease(cl((T-F.burst)/500))}}  // 흐느끼다 터진다
-  if(F.move==='breath')k+=.03*Math.sin(now*.0026)}
+ if(L>-200){if(F.move==='scream'){const q=6*Math.max(0,1-T/F.ms);x+=R(-q,q);y+=R(-q,q)}                    // 비명: 잔떨림만
+  if(F.move==='giggle')a+=[0,.07,.07,-.05,.09,-.08][Math.floor(T/520)%6]                                  // 고개를 까딱까딱, 툭툭 옮긴다
+  if(F.move==='tilt')a+=Math.min(6,Math.floor(cl(L/(F.ms-F.rise))*7))*.085                              // 고개가 뚝뚝 꺾인다
+  if(F.move==='teeth'&&Math.floor(T/70)%9<4)y+=Math.floor(T/70)%2?3:-3                                    // 이빨이 부딪칠 때만 떨린다
+  if(F.burst&&T>F.burst){k*=1.22;const q=T<F.burst+700?8:2;x+=R(-q,q);y+=R(-q,q)}                         // 울다가, 갑자기
+  if(F.cuts&&T>F.cuts[0][0]){x+=R(-5,5);y+=R(-5,5)}}
  c.save();c.globalAlpha=F.org?Math.min(1,T/F.rise)*.96:vis;c.fillStyle='#000';c.fillRect(-60,-60,1400,840);c.globalAlpha=vis
  if(P){const e=F.org?cl(T/F.rise):1,m=1-(1-(F.fit||.74))*e;k*=m;x+=(F.mx||0)*e;if(F.turn)a+=F.turn*e}
  c.translate(x,y);c.rotate(a);c.scale(k*sx,k)
  const n=F.n.length,at=t*n,i=Math.min(n-1,at|0),mix=i<n-1?ease(cl((at-i-.62)/.38)):0
- c.drawImage(warp(A[F.n[i]],F,T),-640,-360,1280,720);if(mix){c.globalAlpha=vis*mix;c.drawImage(warp(A[F.n[i+1]],F,T),-640,-360,1280,720)}
+ c.drawImage(soft(F.n[i]),-640,-360,1280,720);if(mix){c.globalAlpha=vis*mix;c.drawImage(soft(F.n[i+1]),-640,-360,1280,720)}
  c.restore()
  // 불빛이 닿는 범위가 눈에서부터 넓어진다
  const r=F.org?1150:F.from==='dark'?140+820*ease(cl(T/(F.rise*1.5))):1150,g=c.createRadialGradient(640,300,r*.25,640,300,r);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${.92*vis})`);c.fillStyle=g;c.fillRect(-60,-60,1400,840)
@@ -197,7 +191,7 @@ async function loadMusic(){for(const k in MUSIC){const q=atob(MUSIC[k].b64),u=ne
   s.buffer=buf;s.loop=true;s.loopStart=1;s.loopEnd=1+MUSIC[k].len;l.type='lowpass';l.frequency.value=20000;g.gain.value=0;s.connect(l).connect(g).connect(out);s.start(0,1);BG[k]={g:g.gain,f:l.frequency};mixer(1.5)}}
 const WB={};async function loadWhisper(){const ALL={...HORROR,...WHISPER,...VOICE};for(const k in ALL){const q=atob(ALL[k]),u=new Uint8Array(q.length);for(let i=0;i<q.length;i++)u[i]=q.charCodeAt(i);WB[k]=await new Promise((ok,no)=>ac.decodeAudioData(u.buffer,ok,no))}}
 let murmurS=null
-function murmur(k,vol=1.5,len=0){if(!ac||!WB[k])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=WB[k];g.gain.value=vol;s.connect(g).connect(out);s.start(0,len&&k!=='cry'?R(0,2.2):0,len||undefined);if(len){g.gain.setValueAtTime(vol,ac.currentTime+len*.6);g.gain.linearRampToValueAtTime(0,ac.currentTime+len)};murmurS=s}
+function murmur(k,vol=1.5,len=0,rate=1){if(!ac||!WB[k])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=WB[k];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g).connect(out);s.start(0,len&&k!=='cry'?R(0,2.2):0,len||undefined);if(len){g.gain.setValueAtTime(vol,ac.currentTime+len*.6);g.gain.linearRampToValueAtTime(0,ac.currentTime+len)};murmurS=s}
 const hushMurmur=()=>{try{murmurS&&murmurS.stop()}catch{}murmurS=null}
 function mixer(sec=.8){if(!ac)return;const t=ac.currentTime,on=running?duckV:0,set=(p,v)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,Math.max(.01,sec/3))}
  if(BG.drone)set(BG.drone.g,.34*on*(1-threat*.35));if(BG.mix){set(BG.mix.g,(.3+.55*threat)*on);set(BG.mix.f,900+threat*threat*15000)}}
@@ -237,15 +231,15 @@ const WORDS={a:['내리지마','내리지마내리지마','내자리야','여기
 // 주변이 가라앉고 속삭임이 먼저 들린다. 그다음 어둠 속에서 얼굴이 떠오른다
 async function dim(to,ms){const a=S.light,t0=now;while(now-t0<ms){S.light=a+(to-a)*(now-t0)/ms;await wait(30)}S.light=to}
 const FACE={ // v 목소리 · move 버릇 · fw 확대 사진 속 얼굴 너비
- man:{jaw:[.3,.62,.1,.03],fit:.7,turn:Math.PI/2,my:0,n:['face_man'],fw:820,v:'male',rise:230,move:'scream',ms:3000,zoom:.3,out:120,hit:1},
- floor:{jaw:[.68,.97,.22,.0052],n:['face_floor'],fw:470,v:'wheeze',rise:260,move:'breath',ms:5200,zoom:.26,out:200,hit:1},
- ceil:{jaw:[.6,.86,.25,.0042],n:['face_ceil'],fw:500,v:'rattle',rise:260,move:'tilt',ms:5200,zoom:.2,out:200,hit:1},
+ man:{fit:.7,turn:Math.PI/2,my:0,n:['face_man'],fw:820,v:'male',rise:230,move:'scream',ms:3000,zoom:.3,out:120,hit:1},
+ floor:{n:['face_under'],fw:900,fit:.72,mx:120,v:'wheeze',rise:170,move:'none',ms:3900,zoom:.05,out:90,hit:1,eye:[147,100],cuts:[[1750,1.5],[2050,2.15]],roar:1750},
+ ceil:{n:['face_ceil'],fw:500,v:'rattle',rise:260,move:'tilt',ms:5200,zoom:.2,out:200,hit:1},
  smile:{fit:.62,n:['face_smile'],fw:640,v:null,from:'dark',rise:2600,move:'none',ms:5600,zoom:.1,out:1500},
- lean:{fit:.62,jaw:[.72,.95,.2,.03],n:['face_smile'],fw:640,v:'woman',rise:210,move:'scream',ms:2900,zoom:.3,out:120,hit:1},
+ lean:{fit:.62,n:['face_smile'],fw:640,v:'woman',rise:210,move:'scream',ms:2900,zoom:.3,out:120,hit:1},
  near:{fit:.8,mx:215,n:['face_near'],fw:1100,v:'a',pre:'a',from:'dark',rise:1300,move:'none',ms:5000,zoom:.24,out:420,hit:.8,say:WORDS.a},
- coat:{jaw:[.7,.95,.1,.011],n:['face_twinb'],fw:560,v:'cry',rise:240,move:'sob',ms:6400,zoom:.12,out:150,burst:4000,hit:.7},
- twins:{jaw:[.74,.92,.12,.021],n:['face_twina','face_twinb'],fw:560,v:'giggle',from:'dark',rise:900,move:'giggle',ms:6000,zoom:.16,out:700},
- guard:{side:1,jaw:[.455,.565,.75,.045],n:['face_guard'],fw:620,v:'teeth',rise:240,move:'teeth',ms:5000,zoom:.24,out:150,hit:1}}
+ coat:{n:['face_twinb'],fw:560,v:'cry',rise:240,move:'sob',ms:6400,zoom:.12,out:150,burst:4000,hit:.7},
+ twins:{n:['face_twina','face_twinb'],fw:560,v:'giggle',from:'dark',rise:900,move:'giggle',ms:6000,zoom:.16,out:700},
+ guard:{n:['face_guard'],fw:620,v:'teeth',rise:240,move:'teeth',ms:5000,zoom:.24,out:150,hit:1}}
 // org가 있으면 그 자리의 얼굴이 그대로 달려든다. 없으면 어둠 속에서 떠오른다
 async function possess(id,org){const D=FACE[id]
  $('#text').hidden=$('#car').hidden=true;duck(0)
@@ -253,7 +247,7 @@ async function possess(id,org){const D=FACE[id]
  if(calm){S.light=0;S.act=S.man=null;$('#text').hidden=false;sfx.hit();await say('코앞에 얼굴이 있다.',2200,true);hushMurmur();$('#car').hidden=false;return}
  if(!org){S.man=S.act=null;S.parts={};S.figs=[];S.peek=null;S.dark=false;S.lamp=0;S.bg=null}
  if(P&&org){org={...org,x:org.x}}full(1)
- S.face={...D,org,at:now,words:D.say};S.light=1;hushMurmur();if(D.v)murmur(D.v,1.3);if(D.hit)play1('hit',D.hit)
+ S.face={...D,org,at:now,words:D.say};S.light=1;hushMurmur();if(D.v)murmur(D.v,1.3);if(D.roar)wait(D.roar).then(()=>{hushMurmur();play1('hit',1);murmur('male',1.5,0,.66)});if(D.hit)play1('hit',D.hit)
  await wait(D.rise);S.man=S.act=null;S.parts={};S.figs=[];S.peek=null;S.dark=false;S.lamp=0;S.bg=null;await wait(D.ms-D.rise)
  S.face=null;full(0);hushMurmur();$('#car').hidden=false}
 // 지금 움직이는 몸의 얼굴 위치
@@ -277,6 +271,9 @@ const peek=(id,from,to,o={})=>()=>{S.peek={id,from:S.peek?peekNow():from,to,at:n
 const spot=(n,x,y,h,lx,ly)=>{S.figs=[{n,x,y,h}];lamp.tx=lamp.x=lx;lamp.ty=lamp.y=ly}
 // 불빛이 툭 꺼졌다가 다시 켜지면 달라져 있다
 async function blink(fn,ms=400){sfx.buzz();await dim(0,260);await wait(ms);fn();sfx.step();await dim(1,420)}
+// 형광등이 툭 나간다. 어둠 속에서 끌리는 소리만 들리고, 다시 켜지면 달라져 있다
+async function cutout(fn,ms){if(calm){await dim(0,300);await wait(ms);fn&&fn();await dim(1,400);return}
+ sfx.buzz();S.light=0;await wait(ms*.45);if(fn)sfx.drag();await wait(ms*.55);fn&&fn();S.light=.35;sfx.buzz();await wait(45);S.light=0;await wait(110);S.light=1}
 const go=(ms,fn)=>{fn.ms=ms;return fn}
 const mo=l=>go(len(l),()=>perform(l))
 /* 이야기: 막차에 남은 사람들. 순서가 정해져 있고 앞 칸의 일이 다음 칸으로 이어진다 */
@@ -290,10 +287,15 @@ const SCENES={
   async attack(n){const m=S.man;if(n<1){m.asleep=0;m.r=tw(-.15,0,80,'out');sfx.crack();await wait(600)}if(n<2){m.open=tw(1,1,1);await wait(700)}
    m.f=tw(val(m.f),12,900,'lin');await wait(1100);m.f=tw(12,21,65,'out');sfx.crack();await wait(650);m.f=tw(21,17,500);await wait(600);m.f=tw(17,27,60,'out');sfx.crack();await wait(180);m.tr=1.4;await wait(520);m.tr=0;await wait(650)
    await possess('man',{x:590,y:318,w:112})},end:'“내릴 역을 놓친 건… 너야.”'},
- floor:{bg:'aisle',in:()=>newAct('floor',{x:215,h:96,y:560},{x:640,h:520,y:790},{light:.8}),say:['바닥에서 무언가 끌리는 소리가 난다.','구두 한 짝을 찾는 사람이 있다.'],snd:()=>sfx.drag(),
-  spots:[['구두 한 짝',62,86],['왼쪽 좌석 밑',26,74],['오른쪽 좌석',74,62],['연결문',50,45],['왼쪽 창',23,32]],
-  stage:[mo([[1200,{to:4,d:.05,e:'lin'}],[500],[150,{to:10,d:.22,s:'drag'}],[700,{tr:.5}],[900,{to:11,d:.25,e:'lin'}]]),mo([[900,{to:13,d:.3,e:'lin'}],[80,{to:18,s:'crack'}],[600,{tr:.6}],[190,{to:22,d:.55,s:'drag'}],[500]]),mo([[700],[70,{k:[0,0,.9],s:'crack'}],[800,{tr:.4}],[160,{to:27,d:.72,k:[0,0,0],s:'drag'}],[600]])],omen:['좌석 밑에서 손이 나왔다.','이쪽을 봤다.','기어오고 있다.'],
-  async attack(){await perform([[1300,{ph:3,e:'lin'}],[600],[80,{ph:-3,s:'crack'}],[380,{tr:1.2}],[700],[170,{to:28,d:.8,s:'drag'}],[260],[150,{to:35,d:1,s:'drag'}]]);await possess('floor',headAt())},end:'“한 짝은 두고 가세요.”'},
+ floor:{bg:'under0',dead:true,say:['통로에 구두가 한 짝 놓여 있다.','아까 그 남자의 것이다. 좌석 밑에서 끌리는 소리가 난다.'],snd:()=>sfx.drag(),
+  spots:[['구두 한 짝',80,74],['좌석 밑',42,42],['좌석 다리',7,46],['젖은 바닥',40,72],['통로 끝',93,22]],
+  // 움직이는 모습은 끝까지 보여 주지 않는다. 불이 나갔다 들어오면 와 있다
+  stage:[bg('under1'),bg('under2'),bg('under3')],omen:['안쪽에 손이 있다.','…더 가까이 왔다.','눈을 깜빡이지 않는다.'],
+  async attack(n){if(n<2){await cutout(bg('under2'),900);await wait(1000)}
+   await cutout(bg('under0'),700);duck(0);await wait(1700)            // 사라졌다
+   await cutout(null,260);await wait(500);S.light=0;sfx.drag();await wait(1500);sfx.heart();await wait(700)
+   S.bg='under4';S.lamp=.2;S.light=1;await wait(1250)                  // 소리 없이 와 있다
+   await possess('floor',{x:578,y:359,w:457})},end:'“한 짝은 두고 가세요.”'},
  ceil:{bg:'aisle',in:()=>newAct('ceil',{x:640,h:250,y:-330},{x:640,h:700,y:-70},{hang:1,light:.85,d:.02}),say:['손잡이가 하나만 흔들린다.','바람도 없는데, 위에서 무언가 떨어진다.'],snd:()=>sfx.creak(),
   spots:[['흔들리는 손잡이',29,14],['천장등',50,7],['오른쪽 손잡이',71,14],['젖은 바닥',50,72],['연결문',50,45]],
   stage:[mo([[1500,{d:.34,e:'lin',s:'creak'}],[600],[90,{to:4,s:'crack'}],[900,{tr:.3}]]),mo([[1400,{to:9,d:.42,e:'lin'}],[80,{to:13,s:'crack'}],[700],[70,{to:11}],[70,{to:14,s:'crack'}],[700]])],omen:['머리카락이 내려와 있다.','고개를 들려고 한다.'],
@@ -363,7 +365,7 @@ async function car(id){
   else await say(pickOne(NOTHING),1300)
   // 빈 곳을 누를 때마다 귀신이 슬며시 다음 단계로
   if(step<C.stage.length&&list.length){cap();const st=C.stage[step],om=C.omen[step];step++;setThreat(base+.22*step)
-   if(st.ms){st();await wait(st.ms)}else if(/peek/.test(st.toString())||S.peek){st();await wait(4300)}else if(C.cut)await blink(st,650);else await creep(st,2800)
+   if(st.ms){st();await wait(st.ms)}else if(/peek/.test(st.toString())||S.peek){st();await wait(4300)}else if(C.dead)await cutout(st,1300);else if(C.cut)await blink(st,650);else await creep(st,2800)
    const HM={man:'breath',glass:'giggle',ceil:'rattle',floor:'wheeze',guard:'teeth',coat:'cry',dark:'a',lean:'breath'}[id];if(HM&&Math.random()<.6)murmur(HM,.28,1.3)
    if(om)await say(om,1700)}
  }
