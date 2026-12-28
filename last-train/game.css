@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#000;color:#cfcfcf;overflow:hidden;font-family:"Nanum Myeongjo","AppleMyungjo","Batang","Noto Serif KR",serif;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;margin:0;height:100%;background:#000;color:#cfcfcf;overflow:hidden;font-family:"Nanum Myeongjo","AppleMyungjo","Batang","Noto Serif KR",serif;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0;display:grid;place-items:center}
 #frame{position:relative;width:min(100vw,177.78dvh);aspect-ratio:16/9}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
@@ -20,7 +20,8 @@ button:hover,button:focus-visible{color:#fff;outline:0}
 #opts{display:flex;gap:26px;font-size:14px}
 #opts button{font-size:15px}
 #mute{position:absolute;right:1.5%;top:1.5%;font-size:14px;z-index:3}
-#spots{position:absolute;inset:0}
+#spots{position:absolute;left:0;top:0;height:100%;width:100%;transform-origin:0 0}#frame{overflow:hidden;touch-action:manipulation}
+#choices .sp{display:none}
 #spots button{position:absolute;min-width:64px;min-height:48px;padding:15px 4px 0;transform:translate(-50%,-50%);color:#b9b2a2;font-size:clamp(12px,1.9vmin,16px);white-space:nowrap;text-shadow:0 0 5px #000,0 0 2px #000}
 #spots button::after{content:"";position:absolute;left:50%;top:8px;width:9px;height:9px;margin-left:-5px;border:1px solid #cfc8b8;border-radius:50%;background:rgba(0,0,0,.4)}
 #spots button:hover,#spots button:focus-visible{color:#fff}#spots button:hover::after,#spots button:focus-visible::after{background:#d8d2c4}
@@ -29,4 +30,22 @@ button:hover,button:focus-visible{color:#fff;outline:0}
 #car .dim{color:#a39c8d;font-size:.85em}#car .risk{color:#d8d2c4;font-size:.85em}
 @media(max-height:430px){#title{gap:0}#title p{font-size:13px}}
 [hidden]{display:none!important}
-@media(orientation:portrait){#stage{place-items:start center;padding-top:14dvh}#spots button{font-size:12px;min-width:48px}#text{position:fixed;top:calc(14dvh + 56.25vw);bottom:auto;background:none;padding:28px 22px}#choices{flex-direction:column;align-items:center;gap:8px;margin-top:22px}#title{position:fixed;gap:20px}#mute{position:fixed}}
+/* 휴대폰 가로 */
+@media(max-height:430px) and (orientation:landscape){#line{font-size:17px}#choices button{font-size:17px}#spots button{font-size:13.5px}#car{font-size:15px}#mute{font-size:14px;top:0}}
+/* 세로: 위는 화면, 아래는 자막과 큰 버튼 */
+.portrait #stage{display:flex;flex-direction:column;place-items:initial}
+.portrait #frame{position:static;width:100%;height:min(60dvh,140vw);flex:none;aspect-ratio:auto;position:relative}
+.portrait.full #frame{height:100dvh}
+.portrait #text{position:fixed;top:min(60dvh,140vw);bottom:0;padding:14px max(16px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom));background:#000;display:flex;flex-direction:column;pointer-events:auto;overflow-y:auto}
+.portrait #line{font-size:19px;min-height:2.9em;display:flex;align-items:center;justify-content:center;flex:none}
+.portrait #choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 0;align-content:start}
+.portrait #choices button{font-size:17px;min-height:54px;border-bottom:1px solid #4a4741;color:#cbc5b7;padding:4px 6px}
+.portrait #choices button span{border:0;padding:0}
+.portrait #choices button:active{background:#1a1917;color:#fff}
+.portrait #choices .sp{display:block}.portrait #choices .sp.marked{color:#a8352b;text-decoration:line-through;border-color:#5a211c}
+.portrait #choices .op{border-color:#8a8477;color:#fff}.portrait #choices .op:first-of-type:nth-last-of-type(1){grid-column:1/-1}
+.portrait #spots button{font-size:0;min-width:48px;padding:0}.portrait #spots button span{display:none}.portrait #spots button::after{top:50%;margin-top:-6px;width:11px;height:11px}
+.portrait #car{left:14px;top:max(12px,env(safe-area-inset-top));font-size:17px}.portrait #mute{position:fixed;right:8px;top:max(2px,env(safe-area-inset-top))}
+.portrait #title{position:fixed;gap:24px;padding-top:12dvh;background:linear-gradient(transparent 30%,#000 62%)}.portrait #title h1{font-size:44px;letter-spacing:.12em;text-indent:.12em}.portrait #title .go{font-size:24px;min-height:60px;padding:0 24px}.portrait #title p{font-size:15px}.portrait #opts button{font-size:16px}
+@media(max-height:700px){.portrait #frame,.portrait.full #frame{height:52dvh}.portrait.full #frame{height:100dvh}.portrait #text{top:52dvh;padding-top:6px}.portrait #line{min-height:2.4em;font-size:17px;line-height:1.45}.portrait #choices{gap:4px 9px;margin-top:2px}.portrait #choices button{min-height:48px;font-size:16px}}
+[hidden],.portrait [hidden]{display:none!important}
